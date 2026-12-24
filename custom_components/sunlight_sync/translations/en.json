@@ -1,0 +1,62 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Sunlight Sync is already configured."
+    },
+    "error": {
+      "no_lights": "Select at least one light."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "day_kelvin": "Day color temperature (K)",
+          "evening_kelvin": "Evening color temperature (K)",
+          "interval_minutes": "Sync interval (minutes)",
+          "lights": "Lights",
+          "night_kelvin": "Night color temperature (K)",
+          "night_start": "Night starts at"
+        },
+        "data_description": {
+          "day_kelvin": "Used while the sun is above the horizon.",
+          "evening_kelvin": "Used from sunset until the night start time.",
+          "interval_minutes": "How often a sync pass runs. Lights are also synced shortly after they turn on.",
+          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
+          "night_kelvin": "Used from the night start time until sunrise."
+        },
+        "description": "Sunlight Sync keeps the color temperature of the selected lights in sync with the time of day, but only while they are on. It never switches lights on or off.",
+        "title": "Set up Sunlight Sync"
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "no_lights": "Select at least one light."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "day_kelvin": "Day color temperature (K)",
+          "evening_kelvin": "Evening color temperature (K)",
+          "interval_minutes": "Sync interval (minutes)",
+          "lights": "Lights",
+          "night_kelvin": "Night color temperature (K)",
+          "night_start": "Night starts at"
+        },
+        "data_description": {
+          "day_kelvin": "Used while the sun is above the horizon.",
+          "evening_kelvin": "Used from sunset until the night start time.",
+          "interval_minutes": "How often a sync pass runs. Lights are also synced shortly after they turn on.",
+          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
+          "night_kelvin": "Used from the night start time until sunrise."
+        },
+        "title": "Sunlight Sync options"
+      }
+    }
+  },
+  "services": {
+    "apply_now": {
+      "description": "Run one sync pass immediately, applying the current time-of-day color temperature to all configured lights that are on.",
+      "name": "Apply now"
+    }
+  }
+}

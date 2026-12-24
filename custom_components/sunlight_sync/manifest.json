@@ -1,0 +1,18 @@
+{
+  "after_dependencies": [
+    "sun"
+  ],
+  "codeowners": [
+    "@rchen14b"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "light"
+  ],
+  "documentation": "https://github.com/rchen14b/ha-sunlight-sync",
+  "domain": "sunlight_sync",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/rchen14b/ha-sunlight-sync/issues",
+  "name": "Sunlight Sync",
+  "version": "0.1.0"
+}

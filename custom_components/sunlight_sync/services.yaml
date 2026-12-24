@@ -1,0 +1,5 @@
+apply_now:
+  name: Apply now
+  description: >-
+    Run one sync pass immediately, applying the current time-of-day color
+    temperature to all configured lights that are on.
