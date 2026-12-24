@@ -1,14 +1,25 @@
 # Sunlight Sync
 
+<p align="center">
+  <img src="custom_components/sunlight_sync/icon.png" alt="Sunlight Sync icon" width="128">
+</p>
+
 A minimal Home Assistant custom integration that keeps the **color
 temperature** of lights that are **currently on** in sync with the time of
-day:
+day. It is built from two independent concepts:
 
-| Band    | When                                  | Default |
-| ------- | ------------------------------------- | ------- |
-| Day     | Sun above the horizon                 | 5000 K  |
-| Evening | Sunset until night start              | 3500 K  |
-| Night   | Night start (default 21:00) → sunrise | 2700 K  |
+- **Templates** — named, reusable color temperature profiles. Each template
+  defines three bands derived from the sun:
+
+  | Band    | When                                  | Default |
+  | ------- | ------------------------------------- | ------- |
+  | Day     | Sun above the horizon                 | 5000 K  |
+  | Evening | Sunset until night start              | 3500 K  |
+  | Night   | Night start (default 21:00) → sunrise | 2700 K  |
+
+- **Groups** — named sets of lights. Each group follows exactly one
+  template, and one template can serve many groups. Edit a template once
+  and every group that uses it follows.
 
 Sunlight Sync never switches a light on or off. It only adjusts the color
 temperature of lights that are already on.
@@ -21,10 +32,10 @@ temperature, in three bands, on lights that are on — and nothing else:
 - No brightness control, no color (RGB/XY) control, no scenes.
 - No manual-override detection heuristics, no sleep modes, no transition
   choreography.
-- A few plain settings, all visible in one config screen.
+- Two plain concepts — templates and groups — configured entirely in the UI.
 
-If you want a full circadian lighting system with continuous curves and
-per-light profiles, use [Adaptive Lighting](https://github.com/basnijholt/adaptive-lighting)
+If you want a full circadian lighting system with continuous curves, use
+[Adaptive Lighting](https://github.com/basnijholt/adaptive-lighting)
 instead. Sunlight Sync exists for everyone who found that more than they
 needed.
 
@@ -50,22 +61,61 @@ needed.
 
 ## Configuration
 
-All settings are available in the UI, both during setup and later under the
-integration's **Configure** button:
+### Initial setup
 
-| Setting            | Default | Description                                            |
-| ------------------ | ------- | ------------------------------------------------------ |
-| Lights             | —       | Lights to keep in sync. Only color-temperature lights are adjusted. |
-| Day color temp     | 5000 K  | Used while the sun is above the horizon.               |
-| Evening color temp | 3500 K  | Used from sunset until the night start time.           |
-| Night color temp   | 2700 K  | Used from the night start time until sunrise.          |
-| Night starts at    | 21:00   | Local time when the night band begins.                 |
-| Sync interval      | 10 min  | How often a sync pass runs.                            |
+Setup asks for two things, in order:
+
+1. **A template** — its name and the three band color temperatures plus
+   the night start time.
+2. **A group** — its name and the lights it contains. The group follows
+   the template you just created.
+
+The sync interval defaults to 10 minutes and can be changed afterwards.
+
+### Managing templates and groups
+
+Open the integration's **Configure** button to manage everything:
+
+- Add, edit, or remove **templates**. Renaming a template keeps its groups
+  attached. A template that is still used by a group cannot be removed —
+  point those groups at another template first.
+- Add, edit, or remove **groups**. Each group picks its template from a
+  dropdown of the existing template names.
+- Change the **sync interval** (default 10 minutes).
+
+Changes take effect when you choose **Save and finish** in the menu.
+
+### Example
+
+Two templates, three groups:
+
+| Template      | Day    | Evening | Night  | Night start |
+| ------------- | ------ | ------- | ------ | ----------- |
+| Default       | 5000 K | 3500 K  | 2700 K | 21:00       |
+| Gentle        | 4000 K | 3000 K  | 2200 K | 20:30       |
+
+| Group         | Lights                                       | Template |
+| ------------- | -------------------------------------------- | -------- |
+| Living areas  | `light.living_room`, `light.kitchen`         | Default  |
+| Bedroom       | `light.bedroom`, `light.bedroom_nightstand`  | Gentle   |
+| Desk          | `light.desk_lamp`                            | Default  |
+
+The bedroom lights follow the warmer *Gentle* profile, while the living
+areas and the desk share *Default* — adjusting *Default* once updates both
+groups.
+
+### Upgrading from 0.1.x
+
+Existing 0.1.x configurations migrate automatically on upgrade: the old
+global color temperatures become a template named **Default**, and the old
+light list becomes a group named **All lights** that uses it. No user
+action is needed and no setting is lost.
 
 ### Service
 
 `sunlight_sync.apply_now` runs one sync pass immediately, applying the
-current band's color temperature to all configured lights that are on.
+current band's color temperature from each group's template to all lights
+in all groups that are on.
 
 ## How it works
 
@@ -75,12 +125,15 @@ A sync pass runs:
 - about 10 seconds after a configured light turns on, and
 - shortly after Home Assistant starts.
 
-For each configured light, a pass:
+For each group, the current band target is computed from the group's
+template. Then, for each light in the group, a pass:
 
 1. Skips the light unless it is **on**.
 2. Skips **group lights** (lights whose attributes contain a member
-   `entity_id` list). Setting a group would also switch on members that are
-   off, so groups are never touched — configure the member lights instead.
+   `entity_id` list). Setting a group entity would also switch on members
+   that are off, so group entities are never touched — configure the
+   member lights instead. (This is unrelated to Sunlight Sync's own
+   groups, which are just named light lists.)
 3. Skips lights that do not support color temperature
    (`supported_color_modes` without `color_temp` / `color_temp_kelvin`).
 4. Clamps the band target to the light's own
@@ -89,7 +142,7 @@ For each configured light, a pass:
 6. Otherwise calls `light.turn_on` with `color_temp_kelvin`.
 
 The current band is derived from the `sun.sun` entity (above/below horizon,
-plus its next-sunrise attribute for the pre-dawn hours) and the configured
+plus its next-sunrise attribute for the pre-dawn hours) and the template's
 night start time, so the bands follow the seasons automatically.
 
 ## Limitations
@@ -97,7 +150,8 @@ night start time, so the bands follow the seasons automatically.
 - Color temperature only. Brightness is never changed.
 - Bands switch in steps at band boundaries; there is no gradual fading
   between bands.
-- Only individual lights are supported; group lights are skipped by design.
+- Light group entities are skipped by design; add their member lights to
+  a Sunlight Sync group instead.
 - Requires the Sun integration (`sun.sun`), which is part of Home
   Assistant's default configuration.
 
@@ -108,4 +162,10 @@ night start time, so the bands follow the seasons automatically.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Sunlight Sync is licensed under the **PolyForm Noncommercial License
+1.0.0** — see [LICENSE](LICENSE).
+
+It is free to use, copy, modify, and share for any **noncommercial**
+purpose: personal projects, research, education, and use by charitable,
+educational, public research, public safety or health, environmental, and
+government organizations. **Commercial use is not permitted.**

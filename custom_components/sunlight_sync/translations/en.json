@@ -4,58 +4,169 @@
       "already_configured": "Sunlight Sync is already configured."
     },
     "error": {
+      "duplicate_template": "A template with this name already exists.",
+      "empty_name": "Enter a name.",
       "no_lights": "Select at least one light."
     },
     "step": {
+      "group": {
+        "data": {
+          "lights": "Lights",
+          "name": "Group name",
+          "template": "Template"
+        },
+        "data_description": {
+          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
+          "template": "The template this group follows. Every light in the group uses its color temperatures."
+        },
+        "description": "Create the first group: pick the lights it contains. The group follows the template you just created. You can add more templates and groups later under Configure.",
+        "title": "Create a group"
+      },
       "user": {
         "data": {
           "day_kelvin": "Day color temperature (K)",
           "evening_kelvin": "Evening color temperature (K)",
-          "interval_minutes": "Sync interval (minutes)",
-          "lights": "Lights",
+          "name": "Template name",
           "night_kelvin": "Night color temperature (K)",
           "night_start": "Night starts at"
         },
         "data_description": {
           "day_kelvin": "Used while the sun is above the horizon.",
           "evening_kelvin": "Used from sunset until the night start time.",
-          "interval_minutes": "How often a sync pass runs. Lights are also synced shortly after they turn on.",
-          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
           "night_kelvin": "Used from the night start time until sunrise."
         },
-        "description": "Sunlight Sync keeps the color temperature of the selected lights in sync with the time of day, but only while they are on. It never switches lights on or off.",
-        "title": "Set up Sunlight Sync"
+        "description": "Sunlight Sync keeps the color temperature of lights in sync with the time of day, but only while they are on. It never switches lights on or off. First, create a template: a reusable set of color temperatures that groups of lights can follow.",
+        "title": "Create a template"
       }
     }
   },
   "options": {
     "error": {
-      "no_lights": "Select at least one light."
+      "duplicate_group": "A group with this name already exists.",
+      "duplicate_template": "A template with this name already exists.",
+      "empty_name": "Enter a name.",
+      "need_setup": "Create at least one template and one group before saving.",
+      "need_template": "Create a template first; a group needs a template to follow.",
+      "no_lights": "Select at least one light.",
+      "template_in_use": "This template is still used by a group. Edit those groups to use a different template first."
+    },
+    "selector": {
+      "options_action": {
+        "options": {
+          "add_group": "Add a group",
+          "add_template": "Add a template",
+          "edit_group": "Edit a group",
+          "edit_template": "Edit a template",
+          "interval": "Change the sync interval",
+          "remove_group": "Remove a group",
+          "remove_template": "Remove a template",
+          "save": "Save and finish"
+        }
+      }
     },
     "step": {
-      "init": {
+      "add_group": {
+        "data": {
+          "lights": "Lights",
+          "name": "Group name",
+          "template": "Template"
+        },
+        "data_description": {
+          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
+          "template": "The template this group follows. Every light in the group uses its color temperatures."
+        },
+        "title": "Add a group"
+      },
+      "add_template": {
         "data": {
           "day_kelvin": "Day color temperature (K)",
           "evening_kelvin": "Evening color temperature (K)",
-          "interval_minutes": "Sync interval (minutes)",
-          "lights": "Lights",
+          "name": "Template name",
           "night_kelvin": "Night color temperature (K)",
           "night_start": "Night starts at"
         },
         "data_description": {
           "day_kelvin": "Used while the sun is above the horizon.",
           "evening_kelvin": "Used from sunset until the night start time.",
-          "interval_minutes": "How often a sync pass runs. Lights are also synced shortly after they turn on.",
-          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
           "night_kelvin": "Used from the night start time until sunrise."
         },
+        "title": "Add a template"
+      },
+      "edit_group": {
+        "data": {
+          "lights": "Lights",
+          "name": "Group name",
+          "template": "Template"
+        },
+        "data_description": {
+          "lights": "Only lights that support color temperature are adjusted. Group lights are skipped; add their members instead.",
+          "template": "The template this group follows. Every light in the group uses its color temperatures."
+        },
+        "title": "Edit group"
+      },
+      "edit_template": {
+        "data": {
+          "day_kelvin": "Day color temperature (K)",
+          "evening_kelvin": "Evening color temperature (K)",
+          "name": "Template name",
+          "night_kelvin": "Night color temperature (K)",
+          "night_start": "Night starts at"
+        },
+        "data_description": {
+          "day_kelvin": "Used while the sun is above the horizon.",
+          "evening_kelvin": "Used from sunset until the night start time.",
+          "night_kelvin": "Used from the night start time until sunrise."
+        },
+        "description": "Changes apply to every group that uses this template. Renaming the template keeps those groups attached.",
+        "title": "Edit template"
+      },
+      "init": {
+        "data": {
+          "action": "What would you like to do?"
+        },
+        "description": "Manage the templates and groups of Sunlight Sync. Changes take effect when you choose \"Save and finish\".",
         "title": "Sunlight Sync options"
+      },
+      "interval": {
+        "data": {
+          "interval_minutes": "Sync interval (minutes)"
+        },
+        "data_description": {
+          "interval_minutes": "How often a sync pass runs. Lights are also synced shortly after they turn on."
+        },
+        "title": "Sync interval"
+      },
+      "pick_group": {
+        "data": {
+          "name": "Group"
+        },
+        "title": "Choose a group"
+      },
+      "pick_template": {
+        "data": {
+          "name": "Template"
+        },
+        "title": "Choose a template"
+      },
+      "remove_group": {
+        "data": {
+          "name": "Group"
+        },
+        "description": "The group is removed when you save. Its lights are no longer synced unless they belong to another group.",
+        "title": "Remove a group"
+      },
+      "remove_template": {
+        "data": {
+          "name": "Template"
+        },
+        "description": "A template that is still used by a group cannot be removed. The removal takes effect when you save.",
+        "title": "Remove a template"
       }
     }
   },
   "services": {
     "apply_now": {
-      "description": "Run one sync pass immediately, applying the current time-of-day color temperature to all configured lights that are on.",
+      "description": "Run one sync pass immediately, applying the current time-of-day color temperature of each group's template to all lights in all groups that are on.",
       "name": "Apply now"
     }
   }

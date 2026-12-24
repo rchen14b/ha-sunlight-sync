@@ -14,5 +14,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/rchen14b/ha-sunlight-sync/issues",
   "name": "Sunlight Sync",
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

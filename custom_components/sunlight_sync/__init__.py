@@ -1,11 +1,18 @@
 """Sunlight Sync: keep the color temperature of lights that are on in sync
 with the time of day.
 
-Three bands are derived from the sun:
+The configuration is built from two independent concepts:
 
-* Day - while the sun is above the horizon.
-* Evening - from sunset until the configured night start time.
-* Night - from the night start time until sunrise.
+* Templates - named, reusable color temperature profiles. Each template
+  defines three bands derived from the sun:
+
+  * Day - while the sun is above the horizon.
+  * Evening - from sunset until the template's night start time.
+  * Night - from the night start time until sunrise.
+
+* Groups - named sets of lights. Each group follows exactly one template,
+  and one template can serve many groups. Editing a template changes the
+  behavior of every group that uses it.
 
 Only lights that are currently on are touched, and only their color
 temperature. Lights are never switched on or off by this integration.
@@ -30,10 +37,23 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_DAY_KELVIN,
     CONF_EVENING_KELVIN,
+    CONF_GROUP_LIGHTS,
+    CONF_GROUP_NAME,
+    CONF_GROUP_TEMPLATE,
+    CONF_GROUPS,
     CONF_INTERVAL_MINUTES,
     CONF_LIGHTS,
     CONF_NIGHT_KELVIN,
     CONF_NIGHT_START,
+    CONF_TEMPLATE_NAME,
+    CONF_TEMPLATES,
+    DEFAULT_DAY_KELVIN,
+    DEFAULT_EVENING_KELVIN,
+    DEFAULT_GROUP_NAME,
+    DEFAULT_INTERVAL_MINUTES,
+    DEFAULT_NIGHT_KELVIN,
+    DEFAULT_NIGHT_START,
+    DEFAULT_TEMPLATE_NAME,
     DOMAIN,
     KELVIN_TOLERANCE,
     SERVICE_APPLY_NOW,
@@ -53,29 +73,88 @@ def _parse_time(value: Any) -> dt_time:
     return parsed
 
 
+def migrate_flat_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Convert a 0.1.x flat config into the templates/groups model.
+
+    The old global Kelvin values become a template named "Default" and the
+    old light list becomes a group named "All lights" that uses it. Configs
+    that already use templates and groups are returned unchanged.
+    """
+    if CONF_TEMPLATES in config and CONF_GROUPS in config:
+        return config
+
+    template = {
+        CONF_TEMPLATE_NAME: DEFAULT_TEMPLATE_NAME,
+        CONF_DAY_KELVIN: int(config.get(CONF_DAY_KELVIN, DEFAULT_DAY_KELVIN)),
+        CONF_EVENING_KELVIN: int(
+            config.get(CONF_EVENING_KELVIN, DEFAULT_EVENING_KELVIN)
+        ),
+        CONF_NIGHT_KELVIN: int(config.get(CONF_NIGHT_KELVIN, DEFAULT_NIGHT_KELVIN)),
+        CONF_NIGHT_START: str(config.get(CONF_NIGHT_START, DEFAULT_NIGHT_START)),
+    }
+    group = {
+        CONF_GROUP_NAME: DEFAULT_GROUP_NAME,
+        CONF_GROUP_LIGHTS: list(config.get(CONF_LIGHTS, [])),
+        CONF_GROUP_TEMPLATE: DEFAULT_TEMPLATE_NAME,
+    }
+    return {
+        CONF_TEMPLATES: [template],
+        CONF_GROUPS: [group],
+        CONF_INTERVAL_MINUTES: int(
+            config.get(CONF_INTERVAL_MINUTES, DEFAULT_INTERVAL_MINUTES)
+        ),
+    }
+
+
 class SunlightSyncManager:
-    """Applies the current time-of-day color temperature to configured lights."""
+    """Applies time-of-day color temperatures to grouped lights."""
 
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         self.hass = hass
         self._config = config
         self._unsubscribers: list[Any] = []
+        self._templates: dict[str, dict[str, Any]] = {
+            template[CONF_TEMPLATE_NAME]: template
+            for template in config.get(CONF_TEMPLATES, [])
+        }
+        self._groups: list[dict[str, Any]] = list(config.get(CONF_GROUPS, []))
 
     @property
     def lights(self) -> list[str]:
-        return list(self._config.get(CONF_LIGHTS, []))
+        """All lights managed by any group, without duplicates."""
+        seen: dict[str, None] = {}
+        for group in self._groups:
+            for entity_id in group.get(CONF_GROUP_LIGHTS, []):
+                seen.setdefault(entity_id, None)
+        return list(seen)
 
-    def target_kelvin(self) -> int:
-        """Return the color temperature for the current band."""
+    def _group_for_light(self, entity_id: str) -> dict[str, Any] | None:
+        for group in self._groups:
+            if entity_id in group.get(CONF_GROUP_LIGHTS, []):
+                return group
+        return None
+
+    def _template_for_group(self, group: dict[str, Any]) -> dict[str, Any] | None:
+        template = self._templates.get(group.get(CONF_GROUP_TEMPLATE))
+        if template is None:
+            _LOGGER.warning(
+                "Group %s references unknown template %s; skipping",
+                group.get(CONF_GROUP_NAME),
+                group.get(CONF_GROUP_TEMPLATE),
+            )
+        return template
+
+    def target_kelvin(self, template: dict[str, Any]) -> int:
+        """Return the color temperature for the current band of a template."""
         sun = self.hass.states.get("sun.sun")
         if sun is not None and sun.state == "above_horizon":
-            return int(self._config[CONF_DAY_KELVIN])
+            return int(template[CONF_DAY_KELVIN])
 
-        night_start = _parse_time(self._config[CONF_NIGHT_START])
+        night_start = _parse_time(template[CONF_NIGHT_START])
         now = dt_util.now()
 
         if now.time() >= night_start:
-            return int(self._config[CONF_NIGHT_KELVIN])
+            return int(template[CONF_NIGHT_KELVIN])
 
         # Before the night start time: this is the evening band, except for
         # the pre-dawn hours, which still belong to the night band because
@@ -89,16 +168,31 @@ class SunlightSyncManager:
                     and now < next_rising
                     and next_rising.date() == now.date()
                 ):
-                    return int(self._config[CONF_NIGHT_KELVIN])
+                    return int(template[CONF_NIGHT_KELVIN])
 
-        return int(self._config[CONF_EVENING_KELVIN])
+        return int(template[CONF_EVENING_KELVIN])
 
     async def async_apply(self, entity_id: str | None = None) -> None:
-        """Run one sync pass, either for one light or for all configured lights."""
-        target = self.target_kelvin()
-        entity_ids = [entity_id] if entity_id is not None else self.lights
-        for light_id in entity_ids:
-            await self._async_apply_to_light(light_id, target)
+        """Run one sync pass: one light, or every group."""
+        if entity_id is not None:
+            group = self._group_for_light(entity_id)
+            if group is None:
+                return
+            template = self._template_for_group(group)
+            if template is None:
+                return
+            await self._async_apply_to_light(
+                entity_id, self.target_kelvin(template)
+            )
+            return
+
+        for group in self._groups:
+            template = self._template_for_group(group)
+            if template is None:
+                continue
+            target = self.target_kelvin(template)
+            for light_id in group.get(CONF_GROUP_LIGHTS, []):
+                await self._async_apply_to_light(light_id, target)
 
     async def _async_apply_to_light(self, entity_id: str, target: int) -> None:
         state = self.hass.states.get(entity_id)
@@ -211,7 +305,7 @@ class SunlightSyncManager:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Sunlight Sync from a config entry."""
-    config = {**entry.data, **entry.options}
+    config = migrate_flat_config({**entry.data, **entry.options})
     manager = SunlightSyncManager(hass, config)
     await manager.async_start()
 
@@ -220,6 +314,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
     _async_register_services(hass)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate a 0.1.x config entry to the templates/groups model.
+
+    The flat settings become a "Default" template and an "All lights"
+    group, stored in the entry options so no setting is lost.
+    """
+    config = {**entry.data, **entry.options}
+    if CONF_TEMPLATES in config and CONF_GROUPS in config:
+        return True
+    migrated = migrate_flat_config(config)
+    _LOGGER.info(
+        "Migrating Sunlight Sync config entry %s to templates and groups",
+        entry.entry_id,
+    )
+    hass.config_entries.async_update_entry(entry, options=migrated)
     return True
 
 

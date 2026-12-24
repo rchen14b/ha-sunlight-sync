@@ -4,12 +4,28 @@ from __future__ import annotations
 
 DOMAIN = "sunlight_sync"
 
-CONF_LIGHTS = "lights"
+# Top-level config keys.
+CONF_TEMPLATES = "templates"
+CONF_GROUPS = "groups"
+CONF_INTERVAL_MINUTES = "interval_minutes"
+
+# Template keys. A template is a named, reusable color temperature profile.
+CONF_TEMPLATE_NAME = "name"
 CONF_DAY_KELVIN = "day_kelvin"
 CONF_EVENING_KELVIN = "evening_kelvin"
 CONF_NIGHT_KELVIN = "night_kelvin"
 CONF_NIGHT_START = "night_start"
-CONF_INTERVAL_MINUTES = "interval_minutes"
+
+# Group keys. A group is a named set of lights that follow one template.
+CONF_GROUP_NAME = "name"
+CONF_GROUP_LIGHTS = "lights"
+CONF_GROUP_TEMPLATE = "template"
+
+# Legacy (0.1.x) flat config keys, used only by the migration.
+CONF_LIGHTS = "lights"
+
+DEFAULT_TEMPLATE_NAME = "Default"
+DEFAULT_GROUP_NAME = "All lights"
 
 DEFAULT_DAY_KELVIN = 5000
 DEFAULT_EVENING_KELVIN = 3500
