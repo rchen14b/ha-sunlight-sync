@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- A device page for each config entry (**Settings → Devices & services →
+  Sunlight Sync**) with live status and controls:
+  - **Automatic sync** switch: turns the interval timer and the
+    sync-after-turn-on trigger off or on. The Sync now button and the
+    `sunlight_sync.apply_now` service still run a pass while it is off.
+  - **Sync interval** number (1–120 minutes): changing it saves the
+    value to the entry options and reschedules the timer immediately.
+    The Configure menu keeps offering the same setting.
+  - **Sync now** button: runs one full sync pass across all groups.
+  - **Status** sensor: the current band of the first template, with the
+    target color temperature, the time of the last completed sync pass,
+    and the group/template counts as attributes.
+  - One sensor per group, named after the group, showing its current
+    target color temperature with the template name, band, light count,
+    and member light entity IDs as attributes. Group sensors appear or
+    disappear when the entry reloads after group changes are saved in
+    the Configure menu.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

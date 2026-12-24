@@ -8,6 +8,10 @@ DOMAIN = "sunlight_sync"
 CONF_TEMPLATES = "templates"
 CONF_GROUPS = "groups"
 CONF_INTERVAL_MINUTES = "interval_minutes"
+CONF_ENABLED = "enabled"
+
+# Platforms that provide the device page (status and controls).
+PLATFORMS = ["sensor", "switch", "number", "button"]
 
 # Template keys. A template is a named, reusable color temperature profile.
 CONF_TEMPLATE_NAME = "name"
@@ -32,6 +36,17 @@ DEFAULT_EVENING_KELVIN = 3500
 DEFAULT_NIGHT_KELVIN = 2700
 DEFAULT_NIGHT_START = "21:00:00"
 DEFAULT_INTERVAL_MINUTES = 10
+DEFAULT_ENABLED = True
+
+# Range of the sync interval number entity on the device page.
+INTERVAL_MIN_MINUTES = 1
+INTERVAL_MAX_MINUTES = 120
+
+# Band identifiers returned by the sync engine. The status sensor shows
+# them capitalized ("Day", "Evening", "Night").
+BAND_DAY = "day"
+BAND_EVENING = "evening"
+BAND_NIGHT = "night"
 
 # If a light is already within this many Kelvin of the target, leave it alone.
 KELVIN_TOLERANCE = 100

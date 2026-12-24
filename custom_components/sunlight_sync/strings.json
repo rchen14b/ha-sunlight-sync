@@ -40,6 +40,28 @@
       }
     }
   },
+  "entity": {
+    "button": {
+      "sync_now": {
+        "name": "Sync now"
+      }
+    },
+    "number": {
+      "sync_interval": {
+        "name": "Sync interval"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Automatic sync"
+      }
+    }
+  },
   "options": {
     "error": {
       "duplicate_group": "A group with this name already exists.",

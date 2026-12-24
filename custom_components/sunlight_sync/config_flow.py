@@ -192,6 +192,7 @@ class SunlightSyncOptionsFlow(OptionsFlow):
         self._templates: list[dict[str, Any]] = []
         self._groups: list[dict[str, Any]] = []
         self._interval: int = DEFAULT_INTERVAL_MINUTES
+        self._preserved: dict[str, Any] = {}
         self._editing_template: str | None = None
         self._editing_group: str | None = None
 
@@ -207,6 +208,12 @@ class SunlightSyncOptionsFlow(OptionsFlow):
         self._interval = int(
             config.get(CONF_INTERVAL_MINUTES, DEFAULT_INTERVAL_MINUTES)
         )
+        # Keep any other settings (for example the device page's master
+        # switch state) so saving here does not drop them.
+        managed = {CONF_TEMPLATES, CONF_GROUPS, CONF_INTERVAL_MINUTES}
+        self._preserved = {
+            key: value for key, value in config.items() if key not in managed
+        }
 
     def _template_names(self) -> list[str]:
         return [t[CONF_TEMPLATE_NAME] for t in self._templates]
@@ -217,6 +224,7 @@ class SunlightSyncOptionsFlow(OptionsFlow):
     def _save(self) -> FlowResult:
         return self.async_create_entry(
             data={
+                **self._preserved,
                 CONF_TEMPLATES: self._templates,
                 CONF_GROUPS: self._groups,
                 CONF_INTERVAL_MINUTES: self._interval,

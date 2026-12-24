@@ -85,6 +85,35 @@ Open the integration's **Configure** button to manage everything:
 
 Changes take effect when you choose **Save and finish** in the menu.
 
+### Device page
+
+Each Sunlight Sync entry has a device page (**Settings → Devices &
+services → Sunlight Sync**) with live status and controls:
+
+- **Automatic sync** (switch) — the master switch for automatic syncing.
+  When it is off, the interval timer and the sync-after-turn-on trigger
+  do nothing. The **Sync now** button and the `sunlight_sync.apply_now`
+  service still work.
+- **Sync interval** (number) — how often a sync pass runs, in minutes
+  (1–120). Changing it takes effect immediately: the value is saved to
+  the entry's options and the timer is rescheduled on the spot. The
+  Configure menu offers the same setting; whichever you changed last
+  wins.
+- **Sync now** (button) — runs one full sync pass across all groups
+  immediately.
+- **Status** (sensor) — the current band of the first template
+  (Day / Evening / Night). Its attributes show that template's current
+  target color temperature, when the last sync pass completed
+  (`last_sync`), and how many groups and templates exist.
+- **One sensor per group** — named after the group. Its state is the
+  group's current target color temperature, computed live from the
+  group's template and the sun. Attributes: the template name, the
+  current band, the number of lights, and the member light entity IDs.
+
+Group sensors are created when the entry is set up. Saving changes in
+the Configure menu reloads the entry, so sensors for added groups appear
+(and removed groups disappear) right after saving — no restart needed.
+
 ### Example
 
 Two templates, three groups:
